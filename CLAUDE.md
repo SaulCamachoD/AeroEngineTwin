@@ -65,6 +65,9 @@ AeroEngineTwin/            ← raíz del repo (C:\AeroEngineTwin\AeroEngineTwin)
 
 ## Estado actual
 
-- Hecho: repositorio, `.gitignore`, entorno virtual con pandas y jupyter, repaso de Python (`BackEnd/repaso.py`).
-- Siguiente: descargar C-MAPSS (FD001), explorarlo en Jupyter y elegir 3 o 4 sensores con degradación clara.
-- Después: crear el proyecto de UE5 en C++ dentro de `UnrealEngine/` y configurar Git LFS.
+- Hecho: repositorio, `.gitignore`, entorno virtual (pandas, jupyter, matplotlib),
+  repaso de Python y exploración de FD001 (`BackEnd/notebooks/01_exploracion_fd001.ipynb`).
+- Decisión: 14 sensores útiles para el modelo; 5 para UE5
+  (`VIS_SENSORS = ["s15", "s2", "s3", "s11", "s4"]`, todos suben con la degradación).
+  El porqué está en la conclusión del notebook.
+- Siguiente: crear el proyecto de UE5 en C++ dentro de `UnrealEngine/` y configurar Git LFS.
