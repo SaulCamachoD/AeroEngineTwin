@@ -40,12 +40,17 @@ El proyecto es 100% digital: no hay hardware físico.
 
 ```
 AeroEngineTwin/            ← raíz del repo (C:\AeroEngineTwin\AeroEngineTwin)
-├── .gitignore             ← reglas de Python
+├── .gitignore             ← reglas generales: Python, BackEnd/data/, .idea/
+├── .gitattributes         ← Git LFS: *.uasset, *.umap, *.fbx
 ├── BackEnd/               ← todo lo de Python
 │   ├── .venv/             ← entorno virtual: NO poner código aquí
-│   └── data/              ← dataset descargado: no se sube a Git
-└── UnrealEngine/          ← proyecto de UE5 en C++
-    └── .gitignore         ← plantilla de Unreal
+│   ├── data/              ← dataset descargado: no se sube a Git
+│   └── notebooks/         ← exploración (01_exploracion_fd001.ipynb)
+└── UnrealEngine/
+    └── AeroEngineTwin/    ← proyecto UE 5.8 C++ (plantilla Blank)
+        ├── .gitignore     ← plantilla de Unreal (debe estar junto al .uproject)
+        ├── Content/Map/JetEngineMap.umap   ← mapa por defecto
+        └── Source/AeroEngineTwin/          ← módulo C++ (Public/ y Private/)
 ```
 
 ## Reglas del proyecto
@@ -70,4 +75,7 @@ AeroEngineTwin/            ← raíz del repo (C:\AeroEngineTwin\AeroEngineTwin)
 - Decisión: 14 sensores útiles para el modelo; 5 para UE5
   (`VIS_SENSORS = ["s15", "s2", "s3", "s11", "s4"]`, todos suben con la degradación).
   El porqué está en la conclusión del notebook.
-- Siguiente: crear el proyecto de UE5 en C++ dentro de `UnrealEngine/` y configurar Git LFS.
+- Hecho en UE5: proyecto C++ con Git LFS y `ATurboFanActor` (mesh como raíz, sin tick:
+  los datos llegarán por eventos del WebSocket).
+- Siguiente: material con parámetro de color + `UMaterialInstanceDynamic` y una función
+  `SetHealth(float)` de verde a rojo en `ATurboFanActor`.
