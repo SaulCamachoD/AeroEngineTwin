@@ -12,7 +12,7 @@ Probar con el cliente de línea de comandos de la librería:
 
 import asyncio
 import json
-
+from websockets.exceptions import ConnectionClosed
 from websockets.asyncio.server import ServerConnection, serve
 
 HOST = "localhost"
@@ -24,9 +24,15 @@ async def handler(websocket: ServerConnection) -> None:
     """Se ejecuta una vez por cada cliente que se conecta, en su propia tarea asíncrona."""
     print(f"Cliente conectado: {websocket.remote_address}")
 
-    # TODO(human): enviar al cliente, cada SEND_INTERVAL_S segundos, un mensaje JSON
-    # con un contador que aumenta: {"tick": 0}, {"tick": 1}, ...
-
+    try:
+        tick = 0
+        while True:
+            message = json.dumps({"tick": tick})
+            await websocket.send(message)
+            tick += 1
+            await asyncio.sleep(SEND_INTERVAL_S)
+    except ConnectionClosed:
+        print(f"Cliente desconectado: {websocket.remote_address}")
 
 async def main() -> None:
     # serve() abre el socket y llama a handler() por cada conexión nueva.
@@ -34,6 +40,8 @@ async def main() -> None:
     async with serve(handler, HOST, PORT) as server:
         print(f"Servidor WebSocket escuchando en ws://{HOST}:{PORT}")
         await server.serve_forever()
+
+        
 
 
 if __name__ == "__main__":
