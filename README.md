@@ -6,19 +6,36 @@ Digital twin of a turbofan engine fleet with predictive maintenance, built with 
 
 ## Why this project
 
-I spent 10 years working as an aircraft maintenance technician for a major airline before transitioning into real-time 3D development using Unreal Engine and C++ a shift supported by my background in mechatronics engineering. During my time in the industry, I saw that engine condition data was often buried in trend reports that were hard to read on the hangar floor. This project bridges both worlds: it estimates the remaining useful life of each engine based on sensor data and visualizes it through a real-time 3D "digital twin." This allows technicians to anticipate deterioration and plan predictive maintenance, rather than relying solely on fixed service intervals.
+I spent 10 years working as an aircraft maintenance technician for a major airline before transitioning into real-time 3D development using Unreal Engine and C++, a shift supported by my background in mechatronics engineering. During my time in the industry, I saw that engine condition data was often buried in trend reports that were hard to read on the hangar floor. This project bridges both worlds: it estimates the remaining useful life of each engine based on sensor data and visualizes it through a real-time 3D "digital twin." This allows technicians to anticipate deterioration and plan predictive maintenance, rather than relying solely on fixed service intervals.
 
-## What it does (Phase 1: visual MVP)
+## What it does
 
-A Python server replays the life of a real C-MAPSS engine, one flight cycle per message, and streams it over WebSocket. Unreal Engine receives the telemetry and colors the 3D engine from green (healthy) to red (failure).
+A Python server replays the life of a real C-MAPSS engine, one flight cycle per message. For each cycle, a machine learning model **predicts the remaining useful life (RUL)** from the sensor readings, and the server streams it over WebSocket as a health value. Unreal Engine receives the telemetry and colors the 3D engine from green (healthy) to red (failure).
 
 ```mermaid
 flowchart LR
-    A[NASA C-MAPSS<br/>train_FD001.txt] --> B[cmapss.py<br/>load + RUL]
-    B --> C[ws_server.py<br/>JSON per cycle]
+    A[NASA C-MAPSS<br/>train_FD001.txt] --> B[cmapss.py<br/>load + rolling means]
+    M[models/rul_model.joblib<br/>Random Forest] --> C
+    B --> C[ws_server.py<br/>predict RUL → JSON per cycle]
     C -- WebSocket --> D[UTelemetrySubsystem<br/>parse JSON]
     D -- OnTelemetryReceived --> E[ATurboFanActor<br/>SetHealth → color]
 ```
+
+### RUL model
+
+| Model | Validation RMSE (cycles) |
+|---|---|
+| Constant (training mean) | 41.6 |
+| Linear regression | 21.6 |
+| Linear regression + rolling means | 21.4 |
+| **Random Forest + rolling means** | **18.1** |
+
+- **Target:** RUL capped at 125 cycles (piecewise linear): early in life, a healthy engine gives no signal of when it will fail.
+- **Validation:** split **by engine**, not by row, to avoid leakage between cycles of the same engine.
+- **Features:** the 14 informative sensors plus their 10-cycle rolling means, computed per engine. The same function (`cmapss.add_rolling_features`) is used in training and in the live server, to avoid training/serving skew.
+- **Official NASA test set (FD001):** RMSE **19.6** cycles, PHM08 score **1727**. Five engines with late predictions account for 76% of that score, which is the next thing to improve.
+
+The full analysis is in [`BackEnd/notebooks/02_modelo_rul.ipynb`](BackEnd/notebooks/02_modelo_rul.ipynb).
 
 ### Telemetry contract
 
@@ -32,12 +49,12 @@ Each WebSocket message is one flight cycle of one engine:
 |---|---|
 | `unit` | Engine number in C-MAPSS |
 | `cycle` | Current flight cycle |
-| `health` | 1 = healthy, 0 = failure. Phase 1: `RUL / initial RUL`. Phase 2: model prediction |
+| `health` | 1 = healthy, 0 = failure: predicted RUL / 125, clamped to 0..1 |
 | `sensors` | Raw values of the 5 visualized sensors |
 
 ### Sensor selection
 
-From the 21 sensors of FD001, 14 vary over the engine's life (inputs for the Phase 2 model) and 5 were chosen for the 3D view, one per engine section, all rising with degradation:
+From the 21 sensors of FD001, 14 vary over the engine's life (inputs for the RUL model) and 5 were chosen for the 3D view, one per engine section, all rising with degradation:
 
 | Sensor | Parameter | Section |
 |---|---|---|
@@ -52,7 +69,7 @@ The full analysis is in [`BackEnd/notebooks/01_exploracion_fd001.ipynb`](BackEnd
 ## Tech stack
 
 - **Unreal Engine 5.8, C++**: `UGameInstanceSubsystem` as the single owner of the WebSocket connection, dynamic multicast delegates, `FJsonObjectConverter`, dynamic material instances.
-- **Python 3.14**: pandas, matplotlib, Jupyter, `websockets` (asyncio).
+- **Python 3.14**: pandas, NumPy, scikit-learn, joblib, matplotlib, Jupyter, `websockets` (asyncio).
 - **Git LFS** for Unreal binary assets (`.uasset`, `.umap`, `.fbx`).
 
 ## Getting started
@@ -73,13 +90,14 @@ BackEnd/data/test_FD001.txt
 BackEnd/data/RUL_FD001.txt
 ```
 
-### 2. Run the telemetry server
+### 2. Train the model and run the telemetry server
 
 ```powershell
 cd BackEnd
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python train_model.py   # once: creates models/rul_model.joblib (not versioned)
 python ws_server.py
 ```
 
@@ -102,10 +120,12 @@ ServerUrl=ws://localhost:8765
 
 ```
 BackEnd/                     Python
-├── cmapss.py                dataset loading, RUL, sensor selection
-├── ws_server.py             WebSocket telemetry server
-├── notebooks/               exploratory analysis
-└── data/                    C-MAPSS files (not versioned)
+├── cmapss.py                dataset loading, RUL, sensor selection, rolling means
+├── train_model.py           trains the RUL model and saves it to models/
+├── ws_server.py             WebSocket telemetry server (live RUL prediction)
+├── notebooks/               data exploration (01) and RUL model (02)
+├── data/                    C-MAPSS files (not versioned)
+└── models/                  trained model (generated, not versioned)
 UnrealEngine/AeroEngineTwin/ Unreal Engine 5.8 C++ project
 └── Source/AeroEngineTwin/
     ├── TelemetrySubsystem   WebSocket client + JSON parsing
@@ -117,6 +137,8 @@ UnrealEngine/AeroEngineTwin/ Unreal Engine 5.8 C++ project
 
 - [x] **Phase 1, visual MVP:** engine in UE5 colored by C-MAPSS data streamed from Python
 - [ ] **Phase 2, predictive AI:** remaining useful life (RUL) model and anomaly detection, with alerts in UE5
+  - [x] RUL model (Random Forest) evaluated on the official test set and streamed live to UE5
+  - [ ] Anomaly detection and alerts in UE5
 - [ ] **Phase 3, assistant:** LLM agent with tool calling over the telemetry and RAG over a maintenance manual, generating work orders
 - [ ] **Phase 4, product:** fleet view, fault injection panel and cloud deployment with Pixel Streaming
 

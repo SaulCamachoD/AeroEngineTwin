@@ -82,5 +82,16 @@ AeroEngineTwin/            ← raíz del repo (C:\AeroEngineTwin\AeroEngineTwin)
   - UE5: `UTelemetrySubsystem` (único dueño del WebSocket, parsea a `FEngineTelemetry` con
     `bStrictMode = true` y emite `OnTelemetryReceived`) → `ATurboFanActor` (filtra por `UnitId`,
     llama a `SetHealth`, material dinámico verde → rojo en HSV).
-- Pendiente menor: `BackEnd/requirements.txt` y el README (cómo obtener los datos y ejecutar).
-- Siguiente: Fase 2 (modelo de RUL y anomalías).
+- README (inglés) y `requirements.txt` listos.
+- **Fase 2, modelo de RUL hecho e integrado** (`BackEnd/notebooks/02_modelo_rul.ipynb`):
+  - Objetivo: RUL recortado a 125. Validación separando por motor (80/20, semilla 42).
+  - `cmapss.py`: `MODEL_SENSORS` (14), `add_rolling_features` (media móvil de 10 ciclos por motor)
+    y `load_test`. Se comparte entre entrenamiento y servidor para evitar training/serving skew.
+  - Modelo: Random Forest (100 árboles, `min_samples_leaf=50`). RMSE validación 18.1;
+    test oficial FD001: RMSE 19.6, score NASA 1727 (5 motores tardíos = 76 % del score).
+  - `BackEnd/train_model.py` guarda un paquete en `BackEnd/models/rul_model.joblib` (no versionado):
+    `{"model", "features", "rul_cap", "rolling_window"}`.
+  - `ws_server.py` carga el paquete y envía `health = RUL_predicho / 125` (0..1); el contrato JSON
+    no cambió. Ojo: el motor 1 de la demo está en el entrenamiento (predicción optimista).
+- Siguiente: detección de anomalías y alertas en UE5 (con histéresis, porque `health` predicha
+  puede subir y bajar). Mejora pendiente del modelo: reducir las predicciones tardías.
