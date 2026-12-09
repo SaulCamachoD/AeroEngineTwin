@@ -8,3 +8,6 @@ jupyter==1.1.1
 
 # Servidor de telemetría
 websockets==17.4
+
+# Modelo IA
+scikit-learn==1.9.1

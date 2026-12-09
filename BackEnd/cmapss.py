@@ -21,6 +21,11 @@ COLUMNS = ID_COLS + SETTING_COLS + SENSOR_COLS
 # Todos suben con la degradación (ver la conclusión del notebook).
 VIS_SENSORS = ["s15", "s2", "s3", "s11", "s4"]
 
+# Entradas del modelo de RUL: los 14 sensores que varían en FD001.
+# Los otros 7 son constantes (o casi) y no aportan información (ver el notebook 01).
+MODEL_SENSORS = ["s2", "s3", "s4", "s7", "s8", "s9", "s11",
+                "s12", "s13", "s14", "s15", "s17", "s20", "s21"]
+
 
 def load_train(subset: str = "FD001") -> pd.DataFrame:
     """Carga el set de entrenamiento y agrega la columna RUL (ciclos hasta la falla)."""
