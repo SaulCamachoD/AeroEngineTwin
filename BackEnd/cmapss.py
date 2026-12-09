@@ -27,6 +27,25 @@ MODEL_SENSORS = ["s2", "s3", "s4", "s7", "s8", "s9", "s11",
                 "s12", "s13", "s14", "s15", "s17", "s20", "s21"]
 
 
+# Ciclos que se promedian para suavizar el ruido de los sensores (la "tendencia").
+ROLLING_WINDOW = 10
+
+
+def add_rolling_features(df: pd.DataFrame, sensors: list[str] = MODEL_SENSORS,
+                        window: int = ROLLING_WINDOW) -> pd.DataFrame:
+    """Agrega por cada sensor su media móvil de los últimos `window` ciclos, motor por motor.
+
+    Crea las columnas '<sensor>_mean' (p. ej. 's2_mean'). Supone que las filas de cada
+    motor están ordenadas por ciclo. Devuelve una copia: no modifica el DataFrame original.
+    """
+    df = df.copy()
+    for sensor in sensors:
+        df[f"{sensor}_mean"] = df.groupby("unit")[sensor].transform(
+            lambda x: x.rolling(window, min_periods=1).mean()
+        )
+    return df
+
+
 def load_train(subset: str = "FD001") -> pd.DataFrame:
     """Carga el set de entrenamiento y agrega la columna RUL (ciclos hasta la falla)."""
     df = pd.read_csv(DATA_DIR / f"train_{subset}.txt", sep=r"\s+", header=None, names=COLUMNS)
