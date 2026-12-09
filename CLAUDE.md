@@ -75,7 +75,12 @@ AeroEngineTwin/            ← raíz del repo (C:\AeroEngineTwin\AeroEngineTwin)
 - Decisión: 14 sensores útiles para el modelo; 5 para UE5
   (`VIS_SENSORS = ["s15", "s2", "s3", "s11", "s4"]`, todos suben con la degradación).
   El porqué está en la conclusión del notebook.
-- Hecho en UE5: proyecto C++ con Git LFS y `ATurboFanActor` (mesh como raíz, sin tick:
-  los datos llegarán por eventos del WebSocket).
-- Siguiente: material con parámetro de color + `UMaterialInstanceDynamic` y una función
-  `SetHealth(float)` de verde a rojo en `ATurboFanActor`.
+- **Fase 1 (MVP visual) terminada.** Flujo completo funcionando:
+  - Python: `BackEnd/cmapss.py` (carga FD001 + RUL) y `BackEnd/ws_server.py` (envía un ciclo
+    del motor 1 por mensaje; `health = RUL / RUL_inicial`).
+  - Contrato JSON: `{"unit": int, "cycle": int, "health": float 0..1, "sensors": {"s15": float, ...}}`.
+  - UE5: `UTelemetrySubsystem` (único dueño del WebSocket, parsea a `FEngineTelemetry` con
+    `bStrictMode = true` y emite `OnTelemetryReceived`) → `ATurboFanActor` (filtra por `UnitId`,
+    llama a `SetHealth`, material dinámico verde → rojo en HSV).
+- Pendiente menor: `BackEnd/requirements.txt` y el README (cómo obtener los datos y ejecutar).
+- Siguiente: Fase 2 (modelo de RUL y anomalías).

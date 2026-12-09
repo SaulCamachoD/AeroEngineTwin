@@ -1,6 +1,6 @@
 #include "TelemetrySubsystem.h"
-
 #include "IWebSocket.h"
+#include "JsonObjectConverter.h"
 #include "WebSocketsModule.h"
 
 void UTelemetrySubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -49,6 +49,14 @@ void UTelemetrySubsystem::HandleClosed(int32 StatusCode, const FString& Reason, 
 
 void UTelemetrySubsystem::HandleMessage(const FString& Message)
 {
-	// Paso 1: solo comprobar que llegan los mensajes. El parseo del JSON viene después.
-	UE_LOG(LogTemp, Log, TEXT("Telemetría: %s"), *Message);
+	FEngineTelemetry Telemetry;
+	if (!FJsonObjectConverter::JsonObjectStringToUStruct(Message, &Telemetry,0,0,true))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Telemetría: mensaje inválido, se descarta: %s"), *Message);
+		return;
+	}
+	UE_LOG(LogTemp, Log, TEXT("Telemetría: motor %d, ciclo %d, salud %.3f"),
+		Telemetry.Unit, Telemetry.Cycle, Telemetry.Health); 
+
+	OnTelemetryReceived.Broadcast(Telemetry);
 }

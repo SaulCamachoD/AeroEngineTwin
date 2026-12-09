@@ -1,0 +1,10 @@
+# Dependencias directas del BackEnd (Python 3.14).
+# Instalar con el venv activo:  pip install -r requirements.txt
+
+# Datos y exploración
+pandas==3.1.2
+matplotlib==3.11.2
+jupyter==1.1.1
+
+# Servidor de telemetría
+websockets==17.4

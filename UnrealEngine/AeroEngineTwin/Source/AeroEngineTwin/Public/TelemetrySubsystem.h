@@ -1,10 +1,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "EngineTelemetry.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "TelemetrySubsystem.generated.h"
 
 class IWebSocket;
+
+/** Se emite por cada mensaje válido recibido del servidor. Dynamic: también se puede usar desde UMG/Blueprints. */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTelemetryReceived, const FEngineTelemetry&, Telemetry);
 
 /**
  * Único dueño de la conexión WebSocket con el servidor de telemetría (BackEnd/ws_server.py).
@@ -20,6 +24,10 @@ class AEROENGINETWIN_API UTelemetrySubsystem : public UGameInstanceSubsystem
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
+
+	/** Los actores se suscriben aquí (AddDynamic) para recibir la telemetría ya parseada. */
+	UPROPERTY(BlueprintAssignable, Category = "Telemetry")
+	FOnTelemetryReceived OnTelemetryReceived;
 
 private:
 	// Callbacks de IWebSocket. Se ejecutan en el game thread.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "EngineTelemetry.h"
 #include "GameFramework/Actor.h"
 #include "TurboFanActor.generated.h"
 
@@ -24,6 +25,11 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** Motor de C-MAPSS que representa este actor: ignora la telemetría de otros motores. */
+	UPROPERTY(EditAnywhere, Category = "Turbofan", meta = (ClampMin = "1"))
+	int32 UnitId = 1;
 
 	UPROPERTY(VisibleAnywhere,BlueprintReadOnly, Category = "EngineMesh")
 	TObjectPtr<UStaticMeshComponent>JetEngineMesh;
@@ -43,6 +49,10 @@ protected:
 	float InitialHealth = 1.0f;
 
 private:
+	/** Callback de UTelemetrySubsystem::OnTelemetryReceived. UFUNCTION: obligatorio para AddDynamic. */
+	UFUNCTION()
+	void HandleTelemetry(const FEngineTelemetry& Telemetry);
+
 	/** Instancia dinámica propia de este motor. Transient: se crea en runtime y no se guarda en el mapa. */
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> HealthMaterial;
