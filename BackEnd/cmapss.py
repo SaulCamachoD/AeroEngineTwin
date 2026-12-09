@@ -53,6 +53,21 @@ def load_train(subset: str = "FD001") -> pd.DataFrame:
     return df
 
 
+def load_test(subset: str = "FD001") -> pd.DataFrame:
+    """Carga el set de test (motores cortados antes de fallar) y agrega la columna RUL.
+
+    RUL_<subset>.txt trae, por motor y en orden, el RUL real en su ÚLTIMO ciclo.
+    El RUL de cada fila es: ciclos que faltan para ese último ciclo + RUL final.
+    """
+    df = pd.read_csv(DATA_DIR / f"test_{subset}.txt", sep=r"\s+", header=None, names=COLUMNS)
+    final_rul = pd.read_csv(DATA_DIR / f"RUL_{subset}.txt", header=None, names=["RUL_end"])
+    final_rul["unit"] = final_rul.index + 1   # la fila 0 es el motor 1, la fila 1 el motor 2...
+
+    df = df.merge(final_rul, on="unit")
+    df["RUL"] = df.groupby("unit")["cycle"].transform("max") - df["cycle"] + df["RUL_end"]
+    return df.drop(columns="RUL_end")
+
+
 def load_engine(unit: int, subset: str = "FD001") -> pd.DataFrame:
     """Devuelve la vida completa de un motor, ordenada por ciclo."""
     df = load_train(subset)
